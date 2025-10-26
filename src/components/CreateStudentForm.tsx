@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Form, Alert, Button, Col, Container, Card, ButtonGroup, Row } from 'react-bootstrap';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -14,6 +15,7 @@ import {
   majorKeys,
   gpaValues,
   ICreateStudentForm,
+  instructorKeys,
 } from '@/lib/validationSchemas';
 
 const CreateStudentForm = () => {
@@ -25,21 +27,12 @@ const CreateStudentForm = () => {
     control,
     reset,
     formState: { errors },
-  } = useForm({
+  } = useForm<ICreateStudentForm>({
     resolver: yupResolver(CreateStudentSchema),
   });
 
-  const onSubmit = async (data: {
-    email: string;
-    bio?: string | undefined;
-    level: string;
-    gpa: number;
-    major?: string | undefined;
-    name: string;
-    hobbies?: (string | undefined)[] | undefined;
-    enrolled?: Date | undefined;
-  }) => {
-    const result = await upsertStudent(data as ICreateStudentForm);
+  const onSubmit = async (data: ICreateStudentForm) => {
+    const result = await upsertStudent(data);
     if (result) {
       swal('Success!', 'Student data saved successfully!', 'success');
       reset();
@@ -136,7 +129,7 @@ const CreateStudentForm = () => {
                   </Form.Label>
                   <Form.Control
                     type="date"
-                    {...register('enrolled')}
+                    {...register('enrolled', { valueAsDate: true })}
                     className={`form-control ${errors.enrolled ? 'is-invalid' : ''}`}
                   />
                   <div className="invalid-feedback">{errors.enrolled?.message}</div>
@@ -189,6 +182,30 @@ const CreateStudentForm = () => {
                 <Form.Text>What is your major?</Form.Text>
               </Form.Group>
             </Row>
+            <Row className={formPadding}>
+              <Col>
+                <Form.Group controlId="formInstructor">
+                  <Form.Label>
+                    Software Engineering Instructor
+                    <Form.Text style={{ color: 'red' }}>*</Form.Text>
+                  </Form.Label>
+
+                  <Form.Select
+                    {...register('instructor')}
+                    className={`form-control ${errors.instructor ? 'is-invalid' : ''}`}
+                    defaultValue="" // forces user to choose
+                  >
+                    <option value="" disabled>Choose an instructor…</option>
+                    {instructorKeys.map((i) => (
+                      <option key={i} value={i}>{i}</option>
+                    ))}
+                  </Form.Select>
+
+                  <div className="invalid-feedback">{errors.instructor?.message}</div>
+                  <Form.Text>Select your ICS 314 instructor</Form.Text>
+                </Form.Group>
+              </Col>
+            </Row>
             <Button variant="primary" type="submit">
               Submit
             </Button>
@@ -196,7 +213,7 @@ const CreateStudentForm = () => {
         </Card.Body>
         {emailState ? (
           <Alert variant="success">
-            <a href={`/student/${emailState}`}>Edit this data.</a>
+            <Link href={`/student/${encodeURIComponent(emailState)}`}>Edit this data.</Link>
           </Alert>
         ) : (
           ''

@@ -1,30 +1,26 @@
+import EditStudentForm from '@/components/EditStudentForm';
 import { prisma } from '@/lib/prisma';
-import { notFound } from 'next/navigation';
-import EditStudentForm from '../../../components/EditStudentForm';
 
-const EditStudentPage = async ({ params }: { params: { email: string } }) => {
-  const email = decodeURIComponent(params.email); // CAM: this is important
+export default async function StudentPage({ params }: { params: { email: string } }) {
+  const email = decodeURIComponent(params.email); // ← important
 
-  const studentData = await prisma.studentData.findUnique({
-    where: { email },
+  const student = await prisma.studentData.findUnique({
+    where: { email }, // must match exactly what is in DB
   });
-  const enrollmentData = await prisma.enrollmentData.findUnique({
-    where: { email },
-  });
-  if (!studentData || !enrollmentData) {
-    // eslint-disable-next-line @typescript-eslint/no-throw-literal
-    throw notFound();
+
+  if (!student) {
+    return (
+      <>
+        <h1>Next.js Example Form</h1>
+        <p>Student not found.</p>
+        <p>
+          Looked up by email:
+          <br />
+          <code>{email}</code>
+        </p>
+      </>
+    );
   }
-  const student = { ...studentData, ...enrollmentData };
-  console.log('EditStudentPage: ', email, student); // Show server-side email.
 
-  if (!student.bio) student.bio = '';
-  return (
-    <main>
-      <h1 className="text-center">Edit Student</h1>
-      <EditStudentForm student={student} />
-    </main>
-  );
-};
-
-export default EditStudentPage;
+  return <EditStudentForm student={student as any} />;
+}

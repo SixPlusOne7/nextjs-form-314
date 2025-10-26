@@ -1,44 +1,55 @@
 import * as Yup from 'yup';
+import { Hobby, Level, Major, Instructor } from '@prisma/client';
 
-import { Hobby, Level, Major } from '@prisma/client';
+/** Enum key lists (filter out numeric keys if TS transpiles enums) */
+export const levelKeys = Object.keys(Level).filter((k) => Number.isNaN(Number(k)));
+export const hobbyKeys = Object.keys(Hobby).filter((k) => Number.isNaN(Number(k)));
+export const majorKeys = Object.keys(Major).filter((k) => Number.isNaN(Number(k)));
+export const instructorKeys = Object.keys(Instructor).filter((k) => Number.isNaN(Number(k)));
 
-export const levelKeys = Object.keys(Level).filter((key) => Number.isNaN(Number(key)));
-export const hobbyKeys = Object.keys(Hobby).filter((key) => Number.isNaN(Number(key)));
-export const majorKeys = Object.keys(Major).filter((key) => Number.isNaN(Number(key)));
-
-export const gpaValues = ['0.0-0.9', '1.0-1.9', '2.0-2.9', '3.0-3.9', '4.0+'];
+/** GPA labels; UI submits index (0..4) */
+export const gpaValues: string[] = ['0.0-0.9', '1.0-1.9', '2.0-2.9', '3.0-3.9', '4.0+'] as const;
 export const gpa2String = (num: number) => gpaValues[num];
 export const gpa2Number = (str: string) => gpaValues.indexOf(str);
 
-export interface ICreateStudentForm {
-  bio: string | undefined | null;
-  enrolled?: Date | undefined | null;
-  hobbies?: (string | undefined | null)[] | undefined;
-  name: string;
-  email: string;
-  level: string;
-  gpa: number;
-  major: string;
-}
+/** CREATE schema */
+export const CreateStudentSchema = Yup.object({
+  name: Yup.string().required('Required'),
+  email: Yup.string().email('Invalid email').required('Required'),
 
-export const CreateStudentSchema = Yup.object().shape({
-  name: Yup.string().required(),
-  email: Yup.string().email().required(),
-  bio: Yup.string().optional(),
-  level: Yup.string().required(),
-  gpa: Yup.number().required(),
-  enrolled: Yup.date().required(),
-  hobbies: Yup.array().of(Yup.string()),
-  major: Yup.string().oneOf(majorKeys),
+  bio: Yup.string().nullable().optional(),
+  hobbies: Yup.array(Yup.string()).optional(),
+
+  level: Yup.string().oneOf(levelKeys as readonly string[], 'Invalid level').required('Required'),
+  gpa: Yup.number().typeError('Select a GPA').integer().min(0)
+    .max(gpaValues.length - 1)
+    .required('Required'),
+  major: Yup.string().oneOf(majorKeys as readonly string[], 'Invalid major').required('Required'),
+  instructor: Yup.string().oneOf(instructorKeys as readonly string[], 'Invalid instructor').required('Required'),
+
+  enrolled: Yup.date().typeError('Select a date').required('Required'),
 });
 
-export const EditStudentSchema = Yup.object().shape({
-  name: Yup.string().required(),
-  email: Yup.string().email().required(),
-  bio: Yup.string(),
-  level: Yup.string().required(),
-  gpa: Yup.number().required(),
-  enrolled: Yup.date().required(),
-  hobbies: Yup.array().of(Yup.string()),
-  major: Yup.string().oneOf(majorKeys),
+/** EDIT schema (same rules; includes id) */
+export const EditStudentSchema = Yup.object({
+  id: Yup.number().required('Missing id'),
+
+  name: Yup.string().required('Required'),
+  email: Yup.string().email('Invalid email').required('Required'),
+
+  bio: Yup.string().nullable().optional(),
+  hobbies: Yup.array(Yup.string()).optional(),
+
+  level: Yup.string().oneOf(levelKeys as readonly string[], 'Invalid level').required('Required'),
+  gpa: Yup.number().typeError('Select a GPA').integer().min(0)
+    .max(gpaValues.length - 1)
+    .required('Required'),
+  major: Yup.string().oneOf(majorKeys as readonly string[], 'Invalid major').required('Required'),
+  instructor: Yup.string().oneOf(instructorKeys as readonly string[], 'Invalid instructor').required('Required'),
+
+  enrolled: Yup.date().typeError('Select a date').required('Required'),
 });
+
+/** Types derived from schemas so RHF + resolver agree */
+export type ICreateStudentForm = Yup.InferType<typeof CreateStudentSchema>;
+export type IEditStudentForm = Yup.InferType<typeof EditStudentSchema>;
